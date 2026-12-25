@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,6 +48,12 @@ private val Cream = Color(0xFFF7F5EE)
 private val Muted = Color(0xFFB8C8C8)
 private val Glass = Color(0x1FFFFFFF)
 private val GlassStroke = Color(0x35FFFFFF)
+private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp = 18.dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    val sheen = Brush.linearGradient(listOf(Color(0x32FFFFFF),Color(0x0BFFFFFF),Color(0x18A9D9D1)))
+    val rim = Brush.linearGradient(listOf(Color(0x70FFFFFF),Color(0x18FFFFFF),Color(0x42E7C77A)))
+    return this.background(sheen,shape).border(1.dp,rim,shape)
+}
 private const val API = "https://api.quran.com/api/v4/"
 
 class MainActivity : ComponentActivity() {
@@ -318,7 +325,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
             Text("السلام عليكم",color=Gold,fontSize=17.sp);Text("Quran ul Kareem",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
             Text("Read, reflect and grow every day",color=Muted,fontSize=13.sp)
         };Icon(Icons.Rounded.MenuBook,null,tint=Gold,modifier=Modifier.size(32.dp))}}
-        item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().clickable{onResume()}){
+        item{Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().glassPanel(22.dp).clickable{onResume()}){
             Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("CONTINUE READING",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Text("اقْرَأْ وَارْتَقِ",color=Cream,fontSize=27.sp,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End)
@@ -334,7 +341,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
         if(error.isNotBlank())item{Text(error,color=Gold,fontSize=12.sp)}
         if(results.isNotEmpty()){
             item{Text("Search results",color=Cream,fontSize=18.sp,fontWeight=FontWeight.SemiBold)}
-            items(results,key={"r_"+it.key}){a->Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(13.dp)).clickable{onResult(a)}.padding(13.dp)){
+            items(results,key={"r_"+it.key}){a->Column(Modifier.fillMaxWidth().glassPanel(15.dp).clickable{onResult(a)}.padding(13.dp)){
                 Text(a.key,color=Gold,fontWeight=FontWeight.Bold);Text(a.arabic,color=Cream,fontSize=22.sp,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())
                 if(a.translation.isNotBlank())Text(a.translation,color=Muted,fontSize=12.sp)
             }}
@@ -346,7 +353,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
             }}
         }}}}
         item{Text("All 114 Surahs",color=Cream,fontSize=20.sp,fontWeight=FontWeight.SemiBold)}
-        items(filtered, key = { it.id }){s->Row(Modifier.fillMaxWidth().background(Teal,RoundedCornerShape(15.dp)).clickable{onSurah(s)}.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+        items(filtered, key = { it.id }){s->Row(Modifier.fillMaxWidth().glassPanel(17.dp).clickable{onSurah(s)}.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.size(38.dp).background(Panel,CircleShape),contentAlignment=Alignment.Center){Text(s.id.toString(),color=Gold,fontSize=12.sp)}
             Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){
                 Text(s.name,color=Cream,fontWeight=FontWeight.SemiBold);Text(s.count.toString()+" Ayahs • "+s.place,color=Muted,fontSize=11.sp)
@@ -368,7 +375,7 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
         if(loading)LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold)
         if(error.isNotBlank())Text(error,color=Gold,fontSize=12.sp,modifier=Modifier.padding(horizontal=15.dp))
         LazyColumn(contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            items(ayahs, key = { it.key }){a->Card(colors=CardDefaults.cardColors(containerColor=if(read.contains(a.key))Color(0xAA42635C)else Panel),shape=RoundedCornerShape(17.dp)){
+            items(ayahs, key = { it.key }){a->Card(modifier=Modifier.fillMaxWidth().glassPanel(18.dp),colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(17.dp)){
                 Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Text(a.key,color=Gold,fontWeight=FontWeight.SemiBold);if(a.juz>0)Text(" • Juz "+a.juz,color=Muted,fontSize=10.sp)
@@ -409,7 +416,7 @@ private fun SourcesScreen(modifier:Modifier,translations:List<Source>,tafsirs:Li
 }
 @Composable
 private fun SourceLink(title:String,subtitle:String,url:String,onOpen:(String)->Unit){
-    Card(colors=CardDefaults.cardColors(containerColor=Color(0xAA294448)),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth().clickable{onOpen(url)}){
+    Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth().glassPanel(16.dp).clickable{onOpen(url)}){
         Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(title,color=Cream,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
@@ -421,7 +428,7 @@ private fun SourceLink(title:String,subtitle:String,url:String,onOpen:(String)->
 }
 @Composable
 private fun SourceItem(name:String,selected:Boolean,onClick:()->Unit){
-    Row(Modifier.fillMaxWidth().background(if(selected)Panel else Teal,RoundedCornerShape(13.dp)).clickable{onClick()}.padding(13.dp),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().glassPanel(14.dp).clickable{onClick()}.padding(13.dp),verticalAlignment=Alignment.CenterVertically){
         Icon(if(selected)Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,null,tint=Gold)
         Spacer(Modifier.width(10.dp));Text(name,color=Cream,fontSize=13.sp,modifier=Modifier.weight(1f))
     }
@@ -446,7 +453,7 @@ private fun SavedScreen(modifier:Modifier,bookmarks:Set<String>,notes:String,onO
 private fun Rewards(modifier:Modifier,todayWords:Int,todayLetters:Int,words:Int,letters:Int,ayahs:Int,todayCount:Int,goal:Int,weekWords:Int,weekLetters:Int,streak:Int,onGoal:(Int)->Unit){
     LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
         item{Text("Reward Count",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold);Text("Your Quran reading record",color=Muted)}
-        item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(21.dp)){Column(Modifier.fillMaxWidth().padding(19.dp)){
+        item{Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(21.dp),modifier=Modifier.fillMaxWidth().glassPanel(21.dp)){Column(Modifier.fillMaxWidth().padding(19.dp)){
             Text("ESTIMATED LETTER COUNT",color=Gold,fontSize=11.sp,letterSpacing=1.sp);Text(letters.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Bold)
             Text("Lifetime Arabic letters in Ayahs marked read",color=Muted,fontSize=12.sp)
         }}}
@@ -463,7 +470,7 @@ private fun Rewards(modifier:Modifier,todayWords:Int,todayLetters:Int,words:Int,
 }
 @Composable
 private fun Metric(value:String,label:String,modifier:Modifier){
-    Card(modifier,colors=CardDefaults.cardColors(containerColor=Color(0xAA294448)),shape=RoundedCornerShape(16.dp)){
+    Card(modifier.then(Modifier.glassPanel(16.dp)),colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(16.dp)){
         Column(Modifier.padding(14.dp)){Text(value,color=Gold,fontSize=24.sp,fontWeight=FontWeight.SemiBold);Text(label,color=Muted,fontSize=11.sp)}
     }
 }
