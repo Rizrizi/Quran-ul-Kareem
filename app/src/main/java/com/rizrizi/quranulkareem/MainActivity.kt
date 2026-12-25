@@ -37,12 +37,14 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private val Ink = Color(0xFF071F20)
-private val Teal = Color(0xFF0D3432)
-private val Panel = Color(0xFF164441)
-private val Gold = Color(0xFFE4C77E)
-private val Cream = Color(0xFFF4EEDC)
-private val Muted = Color(0xFFB4C5BD)
+private val Ink = Color(0xFF071516)
+private val Teal = Color(0xFF102A2D)
+private val Panel = Color(0xAAFFFFFF)
+private val Gold = Color(0xFFE7C77A)
+private val Cream = Color(0xFFF7F5EE)
+private val Muted = Color(0xFFB8C8C8)
+private val Glass = Color(0x1FFFFFFF)
+private val GlassStroke = Color(0x35FFFFFF)
 private const val API = "https://api.quran.com/api/v4/"
 
 class MainActivity : ComponentActivity() {
@@ -174,16 +176,14 @@ private fun QuranApp(context:Context) {
         try {
             translationSources=api("resources/translations?language=ur").arr("translations").objs().mapNotNull {
                 Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
-            }.filter{it.id>0}
+            }.filter{it.id>0 && (it.name+" "+it.author).contains(Regex("Mahmood|Mahmud|Mehmood",RegexOption.IGNORE_CASE))}
         } catch(_:Exception) { }
         val tafsirCatalogue=mutableListOf<Source>()
-        listOf("ur","en","ar").forEach { language ->
-            try {
-                tafsirCatalogue+=api("resources/tafsirs?language="+language).arr("tafsirs").objs().mapNotNull {
-                    Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
-                }.filter{it.id>0}
-            } catch(_:Exception) { }
-        }
+        try {
+            tafsirCatalogue+=api("resources/tafsirs?language=ur").arr("tafsirs").objs().mapNotNull {
+                Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
+            }.filter{it.id>0 && (it.name+" "+it.author).contains(Regex("Usmani|Usman|Thanwi|Thanvi|Ashraf Ali",RegexOption.IGNORE_CASE))}
+        } catch(_:Exception) { }
         tafsirSources=tafsirCatalogue.distinctBy{it.id}
     }
     suspend fun loadChapter(s:Surah) {
@@ -247,7 +247,7 @@ private fun QuranApp(context:Context) {
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,onPrimary=Ink,background=Ink,surface=Teal,onSurface=Cream,secondary=Muted)) {
         Scaffold(containerColor=Ink,bottomBar={
-            NavigationBar(containerColor=Color(0xFF0A2929),tonalElevation=0.dp){
+            NavigationBar(containerColor=Color(0xDD142B30),tonalElevation=0.dp){
                 Tab.entries.forEach{t->
                     val icon=when(t){Tab.Quran->Icons.Rounded.MenuBook;Tab.Tafseer->Icons.Rounded.AutoStories;Tab.Saved->Icons.Rounded.Bookmarks;Tab.Rewards->Icons.Rounded.Stars;Tab.More->Icons.Rounded.GridView}
                     NavigationBarItem(selected=tab==t,onClick={tab=t},icon={Icon(icon,t.label)},label={Text(t.label,fontSize=9.sp)},
@@ -308,13 +308,13 @@ private fun QuranApp(context:Context) {
 private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:String,query:String,onQuery:(String)->Unit,
     onSurah:(Surah)->Unit,onJuz:(Int)->Unit,onResume:()->Unit,onSearch:()->Unit,results:List<Ayah>,onResult:(Ayah)->Unit){
     val filtered=surahs.filter{it.name.contains(query,true)||it.arabic.contains(query)||it.id.toString()==query}
-    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF123B38),Ink,Ink))),
+    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),
         contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         item{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){
             Text("السلام عليكم",color=Gold,fontSize=17.sp);Text("Quran ul Kareem",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
             Text("Read, reflect and grow every day",color=Muted,fontSize=13.sp)
         };Icon(Icons.Rounded.MenuBook,null,tint=Gold,modifier=Modifier.size(32.dp))}}
-        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().clickable{onResume()}){
+        item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().clickable{onResume()}){
             Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("CONTINUE READING",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Text("اقْرَأْ وَارْتَقِ",color=Cream,fontSize=27.sp,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End)
@@ -337,7 +337,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
         }
         item{Text("Browse all 30 Juz",color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold)}
         item{Column(verticalArrangement=Arrangement.spacedBy(7.dp)){(1..30 step 2).forEach{n->Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
-            listOf(n,n+1).forEach{j->if(j<=30)Card(Modifier.weight(1f).clickable{onJuz(j)},colors=CardDefaults.cardColors(containerColor=Teal),shape=RoundedCornerShape(12.dp)){
+            listOf(n,n+1).forEach{j->if(j<=30)Card(Modifier.weight(1f).clickable{onJuz(j)},colors=CardDefaults.cardColors(containerColor=Color(0x992C4A4D)),shape=RoundedCornerShape(12.dp)){
                 Text("Juz "+j,color=Gold,modifier=Modifier.padding(13.dp),fontWeight=FontWeight.SemiBold)
             }}
         }}}}
@@ -355,7 +355,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
 @Composable
 private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boolean,error:String,read:Set<String>,saved:Set<String>,
     showTranslation:Boolean,showTafsir:Boolean,onBack:()->Unit,onRead:(Ayah)->Unit,onBookmark:(Ayah)->Unit,onPlay:(Ayah)->Unit,onNote:(String)->Unit){
-    Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Teal,Ink)))){
+    Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink)))){
         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically){
             IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowBack,"Back",tint=Gold)}
             Text(title,color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
@@ -364,7 +364,7 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
         if(loading)LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold)
         if(error.isNotBlank())Text(error,color=Gold,fontSize=12.sp,modifier=Modifier.padding(horizontal=15.dp))
         LazyColumn(contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            items(ayahs, key = { it.key }){a->Card(colors=CardDefaults.cardColors(containerColor=if(read.contains(a.key))Color(0xFF1D5147)else Panel),shape=RoundedCornerShape(17.dp)){
+            items(ayahs, key = { it.key }){a->Card(colors=CardDefaults.cardColors(containerColor=if(read.contains(a.key))Color(0xAA42635C)else Panel),shape=RoundedCornerShape(17.dp)){
                 Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Text(a.key,color=Gold,fontWeight=FontWeight.SemiBold);if(a.juz>0)Text(" • Juz "+a.juz,color=Muted,fontSize=10.sp)
@@ -387,33 +387,16 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
 @Composable
 private fun SourcesScreen(modifier:Modifier,translations:List<Source>,tafsirs:List<Source>,translation:Source?,tafsir:Source?,
     onTranslation:(Source?)->Unit,onTafsir:(Source?)->Unit){
-    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Teal,Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        item{Text("Translation & Tafseer",color=Cream,fontSize=26.sp,fontWeight=FontWeight.SemiBold)
-            Text("Only select a named source when it is actually present in the provider catalogue.",color=Muted,fontSize=12.sp)}
-        item{Text("Requested Deobandi Urdu sources",color=Gold,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
-        items(listOf("Sheikh-ul-Hind — Mahmood Hasan","Tafsir Usmani — Shabbir Ahmad Usmani","Bayan ul Quran — Ashraf Ali Thanwi")){wanted->
-            val isSheikh=wanted.contains("Sheikh")
-            val isUsmani=wanted.contains("Usmani")
-            val match=if(isSheikh) translations.firstOrNull{it.name.contains("Mahmood",true)||it.author.contains("Mahmood",true)}
-                else if(isUsmani) tafsirs.firstOrNull{it.name.contains("Usmani",true)||it.author.contains("Usmani",true)}
-                else tafsirs.firstOrNull{it.name.contains("Bayan",true)||it.author.contains("Thanwi",true)}
-            Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                SourceItem(wanted,match!=null&&if(isSheikh)translation?.id==match.id else tafsir?.id==match.id){
-                    if(match!=null){if(isSheikh)onTranslation(match)else onTafsir(match)}
-                }
-                if(match==null) Text("Not listed by the connected public catalogue; not substituted.",color=Muted,fontSize=11.sp)
-            }
-        }
-        item{Text("Classical Arabic tafseer",color=Gold,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
-        items(listOf("Ibn Kathir","al-Tabari","al-Qurtubi","al-Baghawi","al-Sa'di")){name->
-            val match=tafsirs.firstOrNull{it.name.contains(name,true)||it.author.contains(name,true)}
-            SourceItem(name,match!=null&&tafsir?.id==match.id){match?.let(onTafsir)}
-        }
-        item{Text("Available Urdu translations",color=Cream,fontSize=16.sp,fontWeight=FontWeight.SemiBold)}
-        items(translations){s->SourceItem(s.name+" — "+s.author,translation?.id==s.id){onTranslation(s)}}
-        item{Text("Available tafseer catalogue",color=Cream,fontSize=16.sp,fontWeight=FontWeight.SemiBold)}
-        items(tafsirs){s->SourceItem(s.name+" — "+s.author,tafsir?.id==s.id){onTafsir(s)}}
-        item{Text("The exact requested scholar editions must be verified against the catalogue and licensed content. The app will not silently replace them with another author's work.",color=Muted,fontSize=12.sp,lineHeight=18.sp)}
+    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        item{Text("مطالعہ قرآن",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
+            Text("Arabic Quran • Urdu Deobandi translation & tafseer only",color=Muted,fontSize=12.sp)}
+        item{Text("Urdu Deobandi translation",color=Gold,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
+        if(translations.isEmpty()) item{Text("Sheikh-ul-Hind — Maulana Mahmood Hasan: exact digital edition not yet available from the connected catalogue. No other translator is substituted.",color=Muted,fontSize=12.sp)}
+        items(translations){source->SourceItem(source.name+" — "+source.author,translation?.id==source.id){onTranslation(source)}}
+        item{Text("Urdu Deobandi Tafseer",color=Gold,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
+        if(tafsirs.isEmpty()) item{Text("Tafsir Usmani — Maulana Shabbir Ahmad Usmani and Bayan-ul-Quran — Maulana Ashraf Ali Thanwi are the only requested works. Their searchable verse-by-verse editions are not yet confirmed in the connected catalogue.",color=Muted,fontSize=12.sp)}
+        items(tafsirs){source->SourceItem(source.name+" — "+source.author,tafsir?.id==source.id){onTafsir(source)}}
+        item{Text("No English translation, non-Deobandi Urdu translation, or unrelated tafseer is shown. Sources are included only when author attribution matches the requested scholars.",color=Muted,fontSize=12.sp,lineHeight=18.sp)}
     }
 }
 @Composable
@@ -428,7 +411,7 @@ private fun SourceItem(name:String,selected:Boolean,onClick:()->Unit){
 private fun SavedScreen(modifier:Modifier,bookmarks:Set<String>,notes:String,onOpen:(String)->Unit,onRemove:(String)->Unit){
     val data=remember(notes){runCatching{JSONObject(notes)}.getOrDefault(JSONObject())}
     val keys=remember(bookmarks,notes){(bookmarks+(0 until data.length()).mapNotNull{data.names()?.optString(it)}).distinct().sorted()}
-    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Teal,Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{Text("Saved Ayahs",color=Cream,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("Bookmarks and personal notes",color=Muted,fontSize=13.sp)}
         if(keys.isEmpty())item{Text("No saved Ayahs yet. Use the bookmark or note controls in the reader.",color=Muted)}
         items(keys){key->Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(13.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
@@ -441,9 +424,9 @@ private fun SavedScreen(modifier:Modifier,bookmarks:Set<String>,notes:String,onO
 
 @Composable
 private fun Rewards(modifier:Modifier,todayWords:Int,todayLetters:Int,words:Int,letters:Int,ayahs:Int,todayCount:Int,goal:Int,weekWords:Int,weekLetters:Int,streak:Int,onGoal:(Int)->Unit){
-    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Teal,Ink))),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
         item{Text("Reward Count",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold);Text("Your Quran reading record",color=Muted)}
-        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(21.dp)){Column(Modifier.fillMaxWidth().padding(19.dp)){
+        item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(21.dp)){Column(Modifier.fillMaxWidth().padding(19.dp)){
             Text("ESTIMATED LETTER COUNT",color=Gold,fontSize=11.sp,letterSpacing=1.sp);Text(letters.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Bold)
             Text("Lifetime Arabic letters in Ayahs marked read",color=Muted,fontSize=12.sp)
         }}}
@@ -460,15 +443,15 @@ private fun Rewards(modifier:Modifier,todayWords:Int,todayLetters:Int,words:Int,
 }
 @Composable
 private fun Metric(value:String,label:String,modifier:Modifier){
-    Card(modifier,colors=CardDefaults.cardColors(containerColor=Color(0xFF103330)),shape=RoundedCornerShape(16.dp)){
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=Color(0xAA294448)),shape=RoundedCornerShape(16.dp)){
         Column(Modifier.padding(14.dp)){Text(value,color=Gold,fontSize=24.sp,fontWeight=FontWeight.SemiBold);Text(label,color=Muted,fontSize=11.sp)}
     }
 }
 @Composable
 private fun More(modifier:Modifier,audio:String,playing:Boolean,onPause:()->Unit,onClear:()->Unit){
-    Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Teal,Ink))).padding(21.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+    Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))).padding(21.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Text("More",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
-        Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(18.dp)){
             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Recitation player",color=Cream,fontWeight=FontWeight.SemiBold)
                 Text(audio.ifBlank{"Default reciter: Mishary Rashid Alafasy"},color=Muted,fontSize=12.sp)
