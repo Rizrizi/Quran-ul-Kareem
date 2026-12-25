@@ -127,6 +127,7 @@ private fun arabicLetters(s:String)=s.count {
         Character.getType(it)!=Character.ENCLOSING_MARK.toInt()
 }
 private fun arabicWords(s:String)=s.trim().split(Regex("\\s+")).count { w -> w.any { Character.UnicodeScript.of(it.code)==Character.UnicodeScript.ARABIC && Character.isLetter(it) } }
+private fun plainText(s:String)=android.text.Html.fromHtml(s,android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim()
 
 @Composable
 private fun QuranApp(context:Context) {
@@ -215,8 +216,8 @@ private fun QuranApp(context:Context) {
                 data.arr("verses").objs().forEach { v ->
                     all+=Ayah(v.optString("verse_key"),v.optInt("verse_number"),v.text("text_uthmani","text"),
                         v.optInt("juz_number"),v.optInt("page_number"),
-                        v.optJSONArray("translations")?.optJSONObject(0)?.text("text").orEmpty(),
-                        v.optJSONArray("tafsirs")?.optJSONObject(0)?.text("text").orEmpty())
+                        v.optJSONArray("translations")?.optJSONObject(0)?.text("text")?.let(::plainText).orEmpty(),
+                        v.optJSONArray("tafsirs")?.optJSONObject(0)?.text("text")?.let(::plainText).orEmpty())
                 }
                 pages=data.optJSONObject("pagination")?.optInt("total_pages",1)?:1
                 page++
@@ -244,8 +245,8 @@ private fun QuranApp(context:Context) {
                 }
                 val d=api("verses/by_juz/"+n+"?language=ur&fields=text_uthmani&per_page=50&page="+page+extras)
                 d.arr("verses").objs().forEach{v->all+=Ayah(v.optString("verse_key"),v.optInt("verse_number"),v.text("text_uthmani","text"),v.optInt("juz_number",n),v.optInt("page_number"),
-                    v.optJSONArray("translations")?.optJSONObject(0)?.text("text").orEmpty(),
-                    v.optJSONArray("tafsirs")?.optJSONObject(0)?.text("text").orEmpty())}
+                    v.optJSONArray("translations")?.optJSONObject(0)?.text("text")?.let(::plainText).orEmpty(),
+                    v.optJSONArray("tafsirs")?.optJSONObject(0)?.text("text")?.let(::plainText).orEmpty())}
                 pages=d.optJSONObject("pagination")?.optInt("total_pages",1)?:1;page++
             }while(page<=pages)
             ayahs=all;if(all.isEmpty())throw IllegalStateException("No verses returned for this Juz.")
@@ -264,6 +265,11 @@ private fun QuranApp(context:Context) {
         loading=false
     }
     LaunchedEffect(Unit){loadSurahs();loadSources()}
+    LaunchedEffect(tab, translation, tafsir) {
+        if(tab==Tab.Quran && ayahs.isNotEmpty()) {
+            selected?.let { loadChapter(it) } ?: if(juz>0) loadJuz(juz) else Unit
+        }
+    }
     DisposableEffect(Unit){onDispose{runCatching{player?.release()}}}
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,onPrimary=Ink,background=Ink,surface=Teal,onSurface=Cream,secondary=Muted)) {
@@ -379,6 +385,7 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
 private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boolean,error:String,read:Set<String>,saved:Set<String>,
     showTranslation:Boolean,showTafsir:Boolean,onBack:()->Unit,onRead:(Ayah)->Unit,onBookmark:(Ayah)->Unit,onPlay:(Ayah)->Unit,onNote:(String)->Unit){
     val listState = rememberLazyListState()
+    val currentOnRead by rememberUpdatedState(onRead)
     LaunchedEffect(ayahs, listState) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -388,7 +395,7 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
                 if (visible >= threshold) ayahs.getOrNull(item.index)?.key else null
             }.distinct()
         }.distinctUntilChanged().collect { visibleKeys ->
-            visibleKeys.forEach { key -> ayahs.firstOrNull { it.key == key }?.let(onRead) }
+            visibleKeys.forEach { key -> ayahs.firstOrNull { it.key == key }?.let(currentOnRead) }
         }
     }
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink)))){
