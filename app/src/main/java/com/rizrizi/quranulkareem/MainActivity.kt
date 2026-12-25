@@ -563,7 +563,7 @@ private fun More(modifier:Modifier,audio:String,playing:Boolean,onSaved:()->Unit
             }
         }
         Text("Arabic chapters are cached on this device after successful loading. Bookmarks, notes and reading totals are stored locally.",color=Muted,fontSize=12.sp,lineHeight=19.sp)
-        Text("Cloud backup, audio downloads, notification controls and signed release installation still need a later release stage.",color=Muted,fontSize=12.sp,lineHeight=19.sp)
+        Text("Cloud backup, audio downloads and notification controls are planned for a later release. Release signing is configured through private GitHub Actions secrets.",color=Muted,fontSize=12.sp,lineHeight=19.sp)
         OutlinedButton(onClick=onClear,colors=ButtonDefaults.outlinedButtonColors(contentColor=Gold)){Icon(Icons.Rounded.DeleteOutline,null);Text("Clear local reading data")}
     }
 }
