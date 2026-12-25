@@ -1,6 +1,8 @@
 package com.rizrizi.quranulkareem
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -282,7 +284,9 @@ private fun QuranApp(context:Context) {
                         surahs.firstOrNull{it.id==id}?.let{s->scope.launch{loadChapter(s)}}
                     })
                 Tab.Tafseer->SourcesScreen(Modifier.padding(pad),translationSources,tafsirSources,translation,tafsir,
-                    onTranslation={translation=it},onTafsir={tafsir=it})
+                    onTranslation={translation=it},onTafsir={tafsir=it},onOpenSource={url->
+                        runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}
+                    })
                 Tab.Saved->SavedScreen(Modifier.padding(pad),bookmarks,notes,
                     onOpen={key->val id=key.substringBefore(":").toIntOrNull()?:1;surahs.firstOrNull{it.id==id}?.let{s->scope.launch{loadChapter(s)}}},
                     onRemove={key->bookmarks=bookmarks-key;prefs.edit().putStringSet("bookmarks",bookmarks).apply()})
@@ -386,7 +390,7 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
 
 @Composable
 private fun SourcesScreen(modifier:Modifier,translations:List<Source>,tafsirs:List<Source>,translation:Source?,tafsir:Source?,
-    onTranslation:(Source?)->Unit,onTafsir:(Source?)->Unit){
+    onTranslation:(Source?)->Unit,onTafsir:(Source?)->Unit,onOpenSource:(String)->Unit){
     LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{Text("مطالعہ قرآن",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
             Text("Arabic Quran • Urdu Deobandi translation & tafseer only",color=Muted,fontSize=12.sp)}
@@ -396,7 +400,23 @@ private fun SourcesScreen(modifier:Modifier,translations:List<Source>,tafsirs:Li
         item{Text("Urdu Deobandi Tafseer",color=Gold,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
         if(tafsirs.isEmpty()) item{Text("Tafsir Usmani — Maulana Shabbir Ahmad Usmani and Bayan-ul-Quran — Maulana Ashraf Ali Thanwi are the only requested works. Their searchable verse-by-verse editions are not yet confirmed in the connected catalogue.",color=Muted,fontSize=12.sp)}
         items(tafsirs){source->SourceItem(source.name+" — "+source.author,tafsir?.id==source.id){onTafsir(source)}}
-        item{Text("No English translation, non-Deobandi Urdu translation, or unrelated tafseer is shown. Sources are included only when author attribution matches the requested scholars.",color=Muted,fontSize=12.sp,lineHeight=18.sp)}
+        item{Text("Verified online editions",color=Gold,fontSize=18.sp,fontWeight=FontWeight.SemiBold)}
+        item{SourceLink("Sheikh-ul-Hind translation + Tafsir Usmani","Noor-e-Hidayat • Maulana Mahmood-ul-Hassan translation / Allama Shabbir Ahmad Usmani tafseer","https://www.noorehidayat.org/index.php?p=cnt&c=tafseereusmani.pdf",onOpenSource)}
+        item{SourceLink("Bayan-ul-Quran — complete book","Maulana Ashraf Ali Thanvi • complete Urdu edition","https://archive.org/download/BayanUlQuranurdu-MoulanaAshrafAliThanviRh.a/Bayan-ul-Quran.pdf",onOpenSource)}
+        item{SourceLink("Bayan-ul-Quran — volume downloads","Online Mufti library • separate volumes and online reading","https://onlinemufti.org/tafseer-books/",onOpenSource)}
+        item{Text("These are external source editions, not yet imported into the app's verse database. Scanned book pages are not presented as verified ayah-aligned text. Only Arabic Quran and the named Urdu Deobandi works are supported; no substitute translation or tafseer is used.",color=Muted,fontSize=12.sp,lineHeight=18.sp)}
+    }
+}
+@Composable
+private fun SourceLink(title:String,subtitle:String,url:String,onOpen:(String)->Unit){
+    Card(colors=CardDefaults.cardColors(containerColor=Color(0xAA294448)),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth().clickable{onOpen(url)}){
+        Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Text(title,color=Cream,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+                Text(subtitle,color=Muted,fontSize=11.sp,lineHeight=16.sp)
+            }
+            Icon(Icons.Rounded.OpenInNew,"Open source",tint=Gold)
+        }
     }
 }
 @Composable
