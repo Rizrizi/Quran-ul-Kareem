@@ -21,7 +21,13 @@ This build is intentionally restricted to:
 - Urdu Deobandi translation: Sheikh-ul-Hind Maulana Mahmood Hasan.
 - Urdu Deobandi tafseer: Tafsir Usmani (Maulana Shabbir Ahmad Usmani) and Bayan-ul-Quran (Maulana Ashraf Ali Thanwi).
 
-The app filters the Urdu resource catalogue by the named scholars and does not expose English translations, unrelated Urdu translations, or Arabic tafseer collections. A catalogue match is not proof of redistribution permission; the exact searchable edition must be verified before its text is bundled offline.
+The app filters the Urdu resource catalogue by the named scholars and does not expose English translations, unrelated Urdu translations, or Arabic tafseer collections. A catalogue match is not proof of redistribution permission.
+
+The app now includes direct online reading links for:
+- Sheikh-ul-Hind's Urdu translation together with Tafsir-e-Usmani, from Noor-e-Hidayat.
+- Bayan-ul-Quran by Maulana Ashraf Ali Thanvi, including the full-book and volume links listed by Online Mufti / Archive.org.
+
+These are opened as external source editions. They are not yet imported into the verse-by-verse reader or bundled for offline use. The available Bayan-ul-Quran files are large scanned PDFs, not verified ayah-aligned text. The Noor-e-Hidayat SQL/Excel downloads could not be fetched into this build environment, so no OCR or guessed alignment is included. The app will not display a different scholar's text as a substitute.
 
 Reference sources:
 - [Tanzil Quran text and download](https://tanzil.net/download) — Uthmani Arabic text. Tanzil's terms require verbatim use, attribution, and a link to Tanzil; text must not be modified. [License](https://tanzil.net/docs/Text_License).
