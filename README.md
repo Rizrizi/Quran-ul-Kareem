@@ -3,7 +3,8 @@
 A native Android Quran companion built with Kotlin and Jetpack Compose.
 
 ## Included in this build
-- Apple-inspired dark glass UI with translucent layered surfaces, cool slate-teal tones and warm gold accents.
+- Premium midnight-teal and warm-gold Islamic dashboard, Arabic greeting and Bismillah reading panel, daily goal progress, and soft layered glass surfaces.
+- Four primary sections: Quran, Tafseer, Reward Count, and More; bookmarks and notes remain accessible from More.
 - Surah index with all 114 chapters, searchable by name or number.
 - Uthmani Arabic chapter reader and 30-Juz navigation through Quran.com API v4.
 - Quran text search.
@@ -13,7 +14,7 @@ A native Android Quran companion built with Kotlin and Jetpack Compose.
 - Translation and tafseer resource catalogue selection; selected resource text is requested with the verse list when available.
 - Reward Count: today and lifetime Arabic word/letter totals, unique Ayah counts, seven-day totals, current reading streak, and editable daily Ayah goal.
 - Translation text is kept separate from Arabic reading counters.
-- A single GitHub Actions workflow builds an installable debug APK.
+- A single GitHub Actions workflow builds an installable debug APK and can build a release-signed APK after the four private signing secrets are added.
 
 ## Content scope and sources
 This build is intentionally restricted to:
@@ -51,4 +52,4 @@ Letter counts are calculated from Arabic-script letters after excluding combinin
 ## Build
 Requires JDK 17 and Android SDK 35. Run `gradle assembleDebug` or use the repository's one GitHub Actions workflow.
 
-A release-signing key must be generated and stored securely as GitHub Actions secrets before a signed release APK can be produced. No private signing key is committed to this repository.
+A dedicated release keystore has been generated outside this repository. Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as repository Actions secrets to enable automatic signed release APKs. Never commit the keystore or passwords. Keep a secure offline backup of the keystore: future updates must use the same signing identity.
