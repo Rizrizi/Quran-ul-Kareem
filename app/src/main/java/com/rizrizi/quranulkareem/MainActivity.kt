@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.snapshotFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -50,9 +54,10 @@ private val Glass = Color(0x1FFFFFFF)
 private val GlassStroke = Color(0x35FFFFFF)
 private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp = 18.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    val sheen = Brush.linearGradient(listOf(Color(0x32FFFFFF),Color(0x0BFFFFFF),Color(0x18A9D9D1)))
-    val rim = Brush.linearGradient(listOf(Color(0x70FFFFFF),Color(0x18FFFFFF),Color(0x42E7C77A)))
-    return this.background(sheen,shape).border(1.dp,rim,shape)
+    val frost = Brush.linearGradient(listOf(Color(0x42DDFBFA),Color(0x20B7D7D5),Color(0x16FFFFFF)))
+    val sheen = Brush.linearGradient(listOf(Color(0x48FFFFFF),Color(0x08FFFFFF),Color(0x20A9D9D1),Color(0x12FFFFFF)))
+    val rim = Brush.linearGradient(listOf(Color(0xA6FFFFFF),Color(0x22FFFFFF),Color(0x68E7C77A),Color(0x38FFFFFF)))
+    return this.background(frost,shape).background(sheen,shape).border(1.dp,rim,shape)
 }
 private const val API = "https://api.quran.com/api/v4/"
 
@@ -214,7 +219,7 @@ private fun QuranApp(context:Context) {
                 }
                 pages=data.optJSONObject("pagination")?.optInt("total_pages",1)?:1
                 page++
-            } while(page<=pages && page<=30)
+            } while(page<=pages)
             if(all.isEmpty()) throw IllegalStateException("Empty chapter")
             ayahs=all
             prefs.edit().putString(cache,JSONArray().apply{all.forEach{a->put(JSONObject().apply{
@@ -232,10 +237,16 @@ private fun QuranApp(context:Context) {
         try {
             val all=mutableListOf<Ayah>();var page=1;var pages=1
             do {
-                val d=api("verses/by_juz/"+n+"?fields=text_uthmani&per_page=50&page="+page)
-                d.arr("verses").objs().forEach{v->all+=Ayah(v.optString("verse_key"),v.optInt("verse_number"),v.text("text_uthmani","text"),v.optInt("juz_number",n),v.optInt("page_number"))}
+                val extras=buildString {
+                    translation?.let{append("&translations="+it.id)}
+                    tafsir?.let{append("&tafsirs="+it.id)}
+                }
+                val d=api("verses/by_juz/"+n+"?language=ur&fields=text_uthmani&per_page=50&page="+page+extras)
+                d.arr("verses").objs().forEach{v->all+=Ayah(v.optString("verse_key"),v.optInt("verse_number"),v.text("text_uthmani","text"),v.optInt("juz_number",n),v.optInt("page_number"),
+                    v.optJSONArray("translations")?.optJSONObject(0)?.text("text").orEmpty(),
+                    v.optJSONArray("tafsirs")?.optJSONObject(0)?.text("text").orEmpty())}
                 pages=d.optJSONObject("pagination")?.optInt("total_pages",1)?:1;page++
-            }while(page<=pages && page<=20)
+            }while(page<=pages)
             ayahs=all;if(all.isEmpty())throw IllegalStateException("No verses returned for this Juz.")
         }catch(_:Exception){error="Juz is temporarily unavailable. Try a Surah reader."}
         loading=false
@@ -366,15 +377,32 @@ private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:Stri
 @Composable
 private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boolean,error:String,read:Set<String>,saved:Set<String>,
     showTranslation:Boolean,showTafsir:Boolean,onBack:()->Unit,onRead:(Ayah)->Unit,onBookmark:(Ayah)->Unit,onPlay:(Ayah)->Unit,onNote:(String)->Unit){
-    Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink)))){
+    val listState = rememberLazyListState()
+    LaunchedEffect(ayahs, listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            info.visibleItemsInfo.mapNotNull { item ->
+                val visible = (minOf(item.offset + item.size, info.viewportEndOffset) - maxOf(item.offset, info.viewportStartOffset)).coerceAtLeast(0)
+                val threshold = (item.size * 0.45f).toInt().coerceAtLeast(1)
+                if (visible >= threshold) ayahs.getOrNull(item.index)?.key else null
+            }.distinct()
+        }.distinctUntilChanged().collect { visibleKeys ->
+            visibleKeys.forEach { key -> ayahs.firstOrNull { it.key == key }?.let(onRead) }
+        }
+    }
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink)))){
+        Box(Modifier.align(Alignment.TopEnd).offset(x=48.dp,y=34.dp).size(180.dp).blur(58.dp).background(Color(0x5576C9C0),CircleShape))
+        Box(Modifier.align(Alignment.CenterStart).offset(x=(-70).dp,y=90.dp).size(150.dp).blur(54.dp).background(Color(0x334C8A99),CircleShape))
+        Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically){
             IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowBack,"Back",tint=Gold)}
             Text(title,color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
             Text(ayahs.size.toString()+" ayahs",color=Muted,fontSize=11.sp)
         }
+        if(showTranslation) Text("Arabic text with selected Urdu translation beneath each Ayah",color=Muted,fontSize=10.sp,modifier=Modifier.padding(start=18.dp,bottom=5.dp))
         if(loading)LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold)
         if(error.isNotBlank())Text(error,color=Gold,fontSize=12.sp,modifier=Modifier.padding(horizontal=15.dp))
-        LazyColumn(contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        LazyColumn(state=listState,contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             items(ayahs, key = { it.key }){a->Card(modifier=Modifier.fillMaxWidth().glassPanel(18.dp),colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(17.dp)){
                 Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){
@@ -386,11 +414,12 @@ private fun Reader(modifier:Modifier,title:String,ayahs:List<Ayah>,loading:Boole
                         IconButton(onClick={onNote(a.key)}){Icon(Icons.Rounded.EditNote,"Note",tint=Gold)}
                     }
                     Text(a.arabic,color=Cream,fontSize=27.sp,lineHeight=49.sp,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())
-                    if(showTranslation)Text(a.translation.ifBlank{"Selected translation unavailable for this verse."},color=Muted,fontSize=14.sp,lineHeight=23.sp)
-                    if(showTafsir)Text(a.tafsir.ifBlank{"Selected tafseer unavailable for this verse."},color=Gold,fontSize=13.sp,lineHeight=21.sp)
-                    Text(if(read.contains(a.key))"Marked as read" else "Mark read to update Reward Count",color=Muted,fontSize=10.sp)
+                    if(showTranslation)Text(a.translation.ifBlank{"The selected source has no verse-level text available for this Ayah."},color=Cream.copy(alpha=0.88f),fontSize=15.sp,lineHeight=26.sp)
+                    if(showTafsir)Text(a.tafsir.ifBlank{"The selected Tafseer has no verse-level text available for this Ayah."},color=Gold.copy(alpha=0.92f),fontSize=13.sp,lineHeight=22.sp)
+                    Text(if(read.contains(a.key))"Counted as read" else "Scroll this Ayah into view to count it as read",color=Muted,fontSize=10.sp)
                 }
             }}
+        }
         }
     }
 }
