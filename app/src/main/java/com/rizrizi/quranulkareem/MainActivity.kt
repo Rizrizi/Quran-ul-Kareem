@@ -47,12 +47,12 @@ import java.util.Locale
 
 private val Ink = Color(0xFF071516)
 private val Teal = Color(0xFF102A2D)
-private val Panel = Color(0xAAFFFFFF)
+private val Panel = Color(0x553B696B)
 private val Gold = Color(0xFFE7C77A)
 private val Cream = Color(0xFFF7F5EE)
 private val Muted = Color(0xFFB8C8C8)
-private val Glass = Color(0x1FFFFFFF)
-private val GlassStroke = Color(0x35FFFFFF)
+private val Glass = Color(0x20E8FFFF)
+private val GlassStroke = Color(0x55E8FFFF)
 private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp = 18.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     val frost = Brush.linearGradient(listOf(Color(0x42DDFBFA),Color(0x20B7D7D5),Color(0x16FFFFFF)))
@@ -274,8 +274,8 @@ private fun QuranApp(context:Context) {
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,onPrimary=Ink,background=Ink,surface=Teal,onSurface=Cream,secondary=Muted)) {
         Scaffold(containerColor=Ink,bottomBar={
-            NavigationBar(containerColor=Color(0xDD142B30),tonalElevation=0.dp){
-                Tab.entries.forEach{t->
+            NavigationBar(modifier=Modifier.fillMaxWidth().glassPanel(24.dp),containerColor=Color(0xB80B1D21),tonalElevation=0.dp){
+                Tab.entries.filter{it!=Tab.Saved}.forEach{t->
                     val icon=when(t){Tab.Quran->Icons.Rounded.MenuBook;Tab.Tafseer->Icons.Rounded.AutoStories;Tab.Saved->Icons.Rounded.Bookmarks;Tab.Rewards->Icons.Rounded.Stars;Tab.More->Icons.Rounded.GridView}
                     NavigationBarItem(selected=tab==t,onClick={tab=t},icon={Icon(icon,t.label)},label={Text(t.label,fontSize=9.sp)},
                         colors=NavigationBarItemDefaults.colors(selectedIconColor=Gold,selectedTextColor=Gold,unselectedIconColor=Muted,unselectedTextColor=Muted,indicatorColor=Panel))
@@ -304,7 +304,7 @@ private fun QuranApp(context:Context) {
                 }else Home(Modifier.padding(pad),surahs,loading,error,query,{query=it},
                     onSurah={scope.launch{loadChapter(it)}},onJuz={scope.launch{loadJuz(it)}},
                     onResume={val id=lastRead.substringBefore(":").toIntOrNull()?:1;surahs.firstOrNull{it.id==id}?.let{s->scope.launch{loadChapter(s)}}},
-                    onSearch={scope.launch{search(query)}},results=results,onResult={a->
+                    onSearch={scope.launch{search(query)}},results=results,todayWords=todayWords,todayLetters=todayLetters,todayAyahs=todayKeys.size,goal=goal,onResult={a->
                         val id=a.key.substringBefore(":").toIntOrNull()?:1
                         surahs.firstOrNull{it.id==id}?.let{s->scope.launch{loadChapter(s)}}
                     })
@@ -312,13 +312,13 @@ private fun QuranApp(context:Context) {
                     onTranslation={translation=it},onTafsir={tafsir=it},onOpenSource={url->
                         runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}
                     })
-                Tab.Saved->SavedScreen(Modifier.padding(pad),bookmarks,notes,
+                Tab.Saved->SavedScreen(Modifier.padding(pad),bookmarks,notes,onBack={tab=Tab.More},
                     onOpen={key->val id=key.substringBefore(":").toIntOrNull()?:1;surahs.firstOrNull{it.id==id}?.let{s->scope.launch{loadChapter(s)}}},
                     onRemove={key->bookmarks=bookmarks-key;prefs.edit().putStringSet("bookmarks",bookmarks).apply()})
                 Tab.Rewards->Rewards(Modifier.padding(pad),todayWords,todayLetters,totalWords,totalLetters,totalAyahs,todayKeys.size,goal,
                     weeklyTotal(prefs,"tw_"),weeklyTotal(prefs,"tl_"),currentStreak(prefs),
                     onGoal={goal=it;prefs.edit().putInt("goal",it).apply()})
-                Tab.More->More(Modifier.padding(pad),audioMessage,isPlaying,
+                Tab.More->More(Modifier.padding(pad),audioMessage,isPlaying,onSaved={tab=Tab.Saved},
                     onPause={player?.pause();isPlaying=false;audioMessage="Playback paused."},
                     onClear={prefs.edit().clear().apply();bookmarks=emptySet();readKeys=emptySet();todayKeys=emptySet();notes="{}";totalWords=0;totalLetters=0;totalAyahs=0;todayWords=0;todayLetters=0})
             }
@@ -335,49 +335,86 @@ private fun QuranApp(context:Context) {
 
 @Composable
 private fun Home(modifier:Modifier,surahs:List<Surah>,loading:Boolean,error:String,query:String,onQuery:(String)->Unit,
-    onSurah:(Surah)->Unit,onJuz:(Int)->Unit,onResume:()->Unit,onSearch:()->Unit,results:List<Ayah>,onResult:(Ayah)->Unit){
+    onSurah:(Surah)->Unit,onJuz:(Int)->Unit,onResume:()->Unit,onSearch:()->Unit,results:List<Ayah>,todayWords:Int,todayLetters:Int,todayAyahs:Int,goal:Int,onResult:(Ayah)->Unit){
     val filtered=surahs.filter{it.name.contains(query,true)||it.arabic.contains(query)||it.id.toString()==query}
-    LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),
-        contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-        item{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){
-            Text("السلام عليكم",color=Gold,fontSize=17.sp);Text("Quran ul Kareem",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
-            Text("Read, reflect and grow every day",color=Muted,fontSize=13.sp)
-        };Icon(Icons.Rounded.MenuBook,null,tint=Gold,modifier=Modifier.size(32.dp))}}
-        item{Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().glassPanel(22.dp).clickable{onResume()}){
-            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Text("CONTINUE READING",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                Text("اقْرَأْ وَارْتَقِ",color=Cream,fontSize=27.sp,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End)
-                Text("Resume your last Surah",color=Muted,fontSize=12.sp);Text("Open reader  →",color=Gold,fontWeight=FontWeight.SemiBold)
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF183B3D),Color(0xFF0D2529),Ink)))) {
+        Box(Modifier.align(Alignment.TopEnd).offset(x=58.dp,y=30.dp).size(190.dp).blur(64.dp).background(Color(0x5574BFB5),CircleShape))
+        Box(Modifier.align(Alignment.CenterStart).offset(x=(-85).dp,y=210.dp).size(170.dp).blur(58.dp).background(Color(0x334D8790),CircleShape))
+        val filtered=surahs.filter{it.name.contains(query,true)||it.arabic.contains(query)||it.id.toString()==query}
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(start=18.dp,end=18.dp,top=20.dp,bottom=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+            item{Row(verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                    Text("السلام عليكم",color=Gold,fontSize=16.sp,fontWeight=FontWeight.Medium)
+                    Text("Quran ul Kareem",color=Cream,fontSize=29.sp,fontWeight=FontWeight.SemiBold)
+                    Text("A peaceful place to read and reflect",color=Muted,fontSize=12.sp)
+                }
+                Box(Modifier.size(48.dp).glassPanel(17.dp),contentAlignment=Alignment.Center){Icon(Icons.Rounded.MenuBook,null,tint=Gold,modifier=Modifier.size(27.dp))}
+            }}
+            item{Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),shape=RoundedCornerShape(26.dp),modifier=Modifier.fillMaxWidth().glassPanel(26.dp).clickable{onResume()}){
+                Column(Modifier.padding(19.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text("TODAY'S READING",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.6.sp)
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Rounded.AutoAwesome,null,tint=Gold.copy(alpha=0.9f),modifier=Modifier.size(17.dp))
+                    }
+                    Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",color=Cream,fontSize=27.sp,lineHeight=48.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+                    Text("Begin with the remembrance of Allah",color=Muted,fontSize=11.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+                    HorizontalDivider(color=Color(0x38FFFFFF))
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Column(Modifier.weight(1f)){
+                            Text("Your daily journey",color=Cream,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
+                            Text("$todayAyahs of $goal Ayahs read",color=Muted,fontSize=11.sp)
+                        }
+                        Text("${(todayAyahs.toFloat()/goal.coerceAtLeast(1)*100).toInt().coerceIn(0,100)}%",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold)
+                    }
+                    LinearProgressIndicator(progress={(todayAyahs.toFloat()/goal.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(6.dp),color=Gold,trackColor=Color(0x33FFFFFF))
+                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                        Column(Modifier.weight(1f).glassPanel(14.dp).padding(11.dp)){
+                            Text(todayWords.toString(),color=Cream,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+                            Text("Words read today",color=Muted,fontSize=10.sp)
+                        }
+                        Column(Modifier.weight(1f).glassPanel(14.dp).padding(11.dp)){
+                            Text(todayLetters.toString(),color=Cream,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+                            Text("Letters read today",color=Muted,fontSize=10.sp)
+                        }
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text("Continue reading",color=Gold,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Rounded.ArrowForward,null,tint=Gold)
+                    }
+                }
+            }}
+            item{Text("Find your next Ayah",color=Cream,fontSize=18.sp,fontWeight=FontWeight.SemiBold)}
+            item{OutlinedTextField(value=query,onValueChange=onQuery,modifier=Modifier.fillMaxWidth().glassPanel(17.dp),placeholder={Text("Search Surah or Quran text",color=Muted)},leadingIcon={Icon(Icons.Rounded.Search,null,tint=Gold)},singleLine=true,colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Gold,unfocusedBorderColor=GlassStroke,focusedTextColor=Cream,unfocusedTextColor=Cream,cursorColor=Gold,focusedContainerColor=Color(0x24182D31),unfocusedContainerColor=Color(0x24182D31)))}
+            item{Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                Button(onClick=onSearch,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Icon(Icons.Rounded.Search,null);Spacer(Modifier.width(5.dp));Text("Search Quran")}
+                OutlinedButton(onClick=onResume,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Cream)){Icon(Icons.Rounded.PlayArrow,null);Text("Continue")}
+            }}
+            if(loading)item{LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold,trackColor=Color(0x33FFFFFF))}
+            if(error.isNotBlank())item{Text(error,color=Gold,fontSize=12.sp)}
+            if(results.isNotEmpty()){
+                item{Text("Search results",color=Cream,fontSize=18.sp,fontWeight=FontWeight.SemiBold)}
+                items(results,key={"r_"+it.key}){a->Column(Modifier.fillMaxWidth().glassPanel(16.dp).clickable{onResult(a)}.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(a.key,color=Gold,fontWeight=FontWeight.Bold);Text(a.arabic,color=Cream,fontSize=23.sp,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())
+                    if(a.translation.isNotBlank())Text(a.translation,color=Muted,fontSize=12.sp)
+                }}
             }
-        }}
-        item{OutlinedTextField(value=query,onValueChange=onQuery,modifier=Modifier.fillMaxWidth(),placeholder={Text("Search Surah or Quran text")},leadingIcon={Icon(Icons.Rounded.Search,null)},singleLine=true)}
-        item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Button(onClick=onSearch,modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("Search Quran")}
-            OutlinedButton(onClick={onResume},modifier=Modifier.weight(1f)){Text("Continue")}
-        }}
-        if(loading)item{LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold)}
-        if(error.isNotBlank())item{Text(error,color=Gold,fontSize=12.sp)}
-        if(results.isNotEmpty()){
-            item{Text("Search results",color=Cream,fontSize=18.sp,fontWeight=FontWeight.SemiBold)}
-            items(results,key={"r_"+it.key}){a->Column(Modifier.fillMaxWidth().glassPanel(15.dp).clickable{onResult(a)}.padding(13.dp)){
-                Text(a.key,color=Gold,fontWeight=FontWeight.Bold);Text(a.arabic,color=Cream,fontSize=22.sp,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())
-                if(a.translation.isNotBlank())Text(a.translation,color=Muted,fontSize=12.sp)
+            item{Row(verticalAlignment=Alignment.CenterVertically){Text("Browse by Juz",color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("30 parts",color=Muted,fontSize=11.sp)}}
+            item{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){(1..30 step 2).forEach{n->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                listOf(n,n+1).forEach{j->if(j<=30)Row(Modifier.weight(1f).glassPanel(14.dp).clickable{onJuz(j)}.padding(horizontal=13.dp,vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+                    Text(j.toString().padStart(2,'0'),color=Gold,fontSize=13.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.width(9.dp));Text("Juz $j",color=Cream,fontSize=12.sp,fontWeight=FontWeight.Medium)
+                }}
+            }}}}
+            item{Row(verticalAlignment=Alignment.CenterVertically){Text("All 114 Surahs",color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("${filtered.size} shown",color=Muted,fontSize=11.sp)}}
+            items(filtered,key={it.id}){s->Row(Modifier.fillMaxWidth().glassPanel(18.dp).clickable{onSurah(s)}.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
+                Box(Modifier.size(42.dp).glassPanel(14.dp),contentAlignment=Alignment.Center){Text(s.id.toString().padStart(2,'0'),color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)}
+                Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                    Text(s.name,color=Cream,fontWeight=FontWeight.SemiBold,fontSize=14.sp);Text(s.count.toString()+" Ayahs • "+s.place,color=Muted,fontSize=10.sp)
+                    if(s.meaning.isNotBlank())Text(s.meaning,color=Muted,fontSize=11.sp)
+                };Text(s.arabic,color=Gold,fontSize=21.sp)
             }}
         }
-        item{Text("Browse all 30 Juz",color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold)}
-        item{Column(verticalArrangement=Arrangement.spacedBy(7.dp)){(1..30 step 2).forEach{n->Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
-            listOf(n,n+1).forEach{j->if(j<=30)Card(Modifier.weight(1f).clickable{onJuz(j)},colors=CardDefaults.cardColors(containerColor=Color(0x992C4A4D)),shape=RoundedCornerShape(12.dp)){
-                Text("Juz "+j,color=Gold,modifier=Modifier.padding(13.dp),fontWeight=FontWeight.SemiBold)
-            }}
-        }}}}
-        item{Text("All 114 Surahs",color=Cream,fontSize=20.sp,fontWeight=FontWeight.SemiBold)}
-        items(filtered, key = { it.id }){s->Row(Modifier.fillMaxWidth().glassPanel(17.dp).clickable{onSurah(s)}.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-            Box(Modifier.size(38.dp).background(Panel,CircleShape),contentAlignment=Alignment.Center){Text(s.id.toString(),color=Gold,fontSize=12.sp)}
-            Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){
-                Text(s.name,color=Cream,fontWeight=FontWeight.SemiBold);Text(s.count.toString()+" Ayahs • "+s.place,color=Muted,fontSize=11.sp)
-                if(s.meaning.isNotBlank())Text(s.meaning,color=Muted,fontSize=11.sp)
-            };Text(s.arabic,color=Gold,fontSize=20.sp)
-        }}
     }
 }
 
@@ -474,11 +511,11 @@ private fun SourceItem(name:String,selected:Boolean,onClick:()->Unit){
 }
 
 @Composable
-private fun SavedScreen(modifier:Modifier,bookmarks:Set<String>,notes:String,onOpen:(String)->Unit,onRemove:(String)->Unit){
+private fun SavedScreen(modifier:Modifier,bookmarks:Set<String>,notes:String,onBack:()->Unit,onOpen:(String)->Unit,onRemove:(String)->Unit){
     val data=remember(notes){runCatching{JSONObject(notes)}.getOrDefault(JSONObject())}
     val keys=remember(bookmarks,notes){(bookmarks+(0 until data.length()).mapNotNull{data.names()?.optString(it)}).distinct().sorted()}
     LazyColumn(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        item{Text("Saved Ayahs",color=Cream,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("Bookmarks and personal notes",color=Muted,fontSize=13.sp)}
+        item{Row(verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowBack,"Back",tint=Gold)};Column{Text("Saved Ayahs",color=Cream,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("Bookmarks and personal notes",color=Muted,fontSize=13.sp)}}}
         if(keys.isEmpty())item{Text("No saved Ayahs yet. Use the bookmark or note controls in the reader.",color=Muted)}
         items(keys){key->Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(13.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f).clickable{onOpen(key)}){Text(key,color=Gold,fontWeight=FontWeight.Bold);Text(data.optString(key),color=Muted,fontSize=12.sp,maxLines=2)}
@@ -514,9 +551,10 @@ private fun Metric(value:String,label:String,modifier:Modifier){
     }
 }
 @Composable
-private fun More(modifier:Modifier,audio:String,playing:Boolean,onPause:()->Unit,onClear:()->Unit){
+private fun More(modifier:Modifier,audio:String,playing:Boolean,onSaved:()->Unit,onPause:()->Unit,onClear:()->Unit){
     Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24484A),Color(0xFF13272C),Ink))).padding(21.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Text("More",color=Cream,fontSize=27.sp,fontWeight=FontWeight.SemiBold)
+        Card(colors=CardDefaults.cardColors(containerColor=Color.Transparent),modifier=Modifier.fillMaxWidth().glassPanel(17.dp).clickable{onSaved()},shape=RoundedCornerShape(17.dp)){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.Bookmarks,null,tint=Gold);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text("Bookmarks & notes",color=Cream,fontWeight=FontWeight.SemiBold);Text("Return to your saved Ayahs",color=Muted,fontSize=11.sp)};Icon(Icons.Rounded.ChevronRight,null,tint=Gold)}}
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xB51D3B40)),shape=RoundedCornerShape(18.dp)){
             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Recitation player",color=Cream,fontWeight=FontWeight.SemiBold)
