@@ -3,7 +3,7 @@
 A native Android Quran companion built with Kotlin and Jetpack Compose.
 
 ## Included in this build
-- Midnight-teal / warm-gold Compose interface.
+- Apple-inspired dark glass UI with translucent layered surfaces, cool slate-teal tones and warm gold accents.
 - Surah index with all 114 chapters, searchable by name or number.
 - Uthmani Arabic chapter reader and 30-Juz navigation through Quran.com API v4.
 - Quran text search.
@@ -15,12 +15,22 @@ A native Android Quran companion built with Kotlin and Jetpack Compose.
 - Translation text is kept separate from Arabic reading counters.
 - A single GitHub Actions workflow builds an installable debug APK.
 
-## Requested scholarly content
-The app exposes source selection for:
-- Urdu: Sheikh-ul-Hind / Maulana Mahmood Hasan, Tafsir Usmani / Maulana Shabbir Ahmad Usmani, and Bayan ul Quran / Maulana Ashraf Ali Thanwi.
-- Arabic: Ibn Kathir, al-Tabari, al-Qurtubi, al-Baghawi, and al-Sa'di.
+## Content scope and sources
+This build is intentionally restricted to:
+- Arabic Quran text (Uthmani script).
+- Urdu Deobandi translation: Sheikh-ul-Hind Maulana Mahmood Hasan.
+- Urdu Deobandi tafseer: Tafsir Usmani (Maulana Shabbir Ahmad Usmani) and Bayan-ul-Quran (Maulana Ashraf Ali Thanwi).
 
-The source selector only enables an edition if it is actually listed by the connected content catalogue. It does not substitute a different scholar or fabricate text. If an exact edition is not in the provider catalogue, a verified licensed content package and permission are still required before it can be included. Public catalogue availability and redistribution rights are not assumed to be the same thing.
+The app filters the Urdu resource catalogue by the named scholars and does not expose English translations, unrelated Urdu translations, or Arabic tafseer collections. A catalogue match is not proof of redistribution permission; the exact searchable edition must be verified before its text is bundled offline.
+
+Reference sources:
+- [Tanzil Quran text and download](https://tanzil.net/download) — Uthmani Arabic text. Tanzil's terms require verbatim use, attribution, and a link to Tanzil; text must not be modified. [License](https://tanzil.net/docs/Text_License).
+- [Noor-e-Hidayat](https://www.noorehidayat.org/) — publishes Arabic Quran, Urdu translation by Maulana Mahmood-ul-Hassan, and Tafseer-e-Usmani resources; its page states that materials may be used freely and requests acknowledgement/link-back. It lists downloadable SQL and Excel databases, including Tafseer-e-Usmani.
+- [Quran Rihla — Mahmood al-Hasan translation](https://www.quranrihla.com/urdu/mahmud-al-hasan) — online reference for Sheikh-ul-Hind's Urdu translation.
+- [Jamia Usmania — Tafseer-e-Usmani](https://jamiausmania.wordpress.com/2014/07/01/tafseer-e-usmani-urdu-by-shaykh-shabbir-ahmad-usmani-r-a/) — lists three Urdu volumes.
+- [Online Mufti — Bayan-ul-Quran](https://onlinemufti.org/tafseer-books/) and [Archive.org listing](https://archive.org/details/TafseerEBayanUlQuran) — reference copies attributed to Maulana Ashraf Ali Thanwi.
+
+**Important:** The downloadable Excel/SQL/PDF files are not yet bundled in this APK. Attempts to retrieve the spreadsheet/SQL endpoints were not successful in this build session, and third-party catalogue listings alone do not establish redistribution rights. Until a verified text package is integrated, the app will show only exact matching Deobandi resources that the connected Quran content API actually provides; it will not invent or silently substitute content.
 
 ## Current limitations
 - Offline availability is per chapter after it has been opened online; there is no preloaded full-Quran offline database yet.
