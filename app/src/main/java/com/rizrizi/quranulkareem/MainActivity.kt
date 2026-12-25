@@ -64,7 +64,7 @@ private suspend fun api(path:String):JSONObject = withContext(Dispatchers.IO) {
         c.setRequestProperty("User-Agent","Quran-ul-Kareem-Android")
         val stream=if(c.responseCode in 200..299)c.inputStream else c.errorStream
         val body=stream.bufferedReader().use{it.readText()}
-        if(c.responseCode !in 200..299) error("HTTP "+c.responseCode)
+        if(c.responseCode !in 200..299) throw IllegalStateException("HTTP "+c.responseCode)
         JSONObject(body)
     } finally { c.disconnect() }
 }
@@ -176,11 +176,15 @@ private fun QuranApp(context:Context) {
                 Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
             }.filter{it.id>0}
         } catch(_:Exception) { }
-        try {
-            tafsirSources=api("resources/tafsirs?language=ur").arr("tafsirs").objs().mapNotNull {
-                Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
-            }.filter{it.id>0}
-        } catch(_:Exception) { }
+        val tafsirCatalogue=mutableListOf<Source>()
+        listOf("ur","en","ar").forEach { language ->
+            try {
+                tafsirCatalogue+=api("resources/tafsirs?language="+language).arr("tafsirs").objs().mapNotNull {
+                    Source(it.optInt("id"),it.text("name"),it.optString("author_name"))
+                }.filter{it.id>0}
+            } catch(_:Exception) { }
+        }
+        tafsirSources=tafsirCatalogue.distinctBy{it.id}
     }
     suspend fun loadChapter(s:Surah) {
         selected=s; juz=0; tab=Tab.Quran; ayahs=emptyList(); loading=true; error=""
@@ -202,7 +206,7 @@ private fun QuranApp(context:Context) {
                 pages=data.optJSONObject("pagination")?.optInt("total_pages",1)?:1
                 page++
             } while(page<=pages && page<=30)
-            if(all.isEmpty()) error("Empty chapter")
+            if(all.isEmpty()) throw IllegalStateException("Empty chapter")
             ayahs=all
             prefs.edit().putString(cache,JSONArray().apply{all.forEach{a->put(JSONObject().apply{
                 put("k",a.key);put("n",a.number);put("a",a.arabic);put("j",a.juz);put("p",a.page);put("t",a.translation);put("f",a.tafsir)
@@ -223,7 +227,7 @@ private fun QuranApp(context:Context) {
                 d.arr("verses").objs().forEach{v->all+=Ayah(v.optString("verse_key"),v.optInt("verse_number"),v.text("text_uthmani","text"),v.optInt("juz_number",n),v.optInt("page_number"))}
                 pages=d.optJSONObject("pagination")?.optInt("total_pages",1)?:1;page++
             }while(page<=pages && page<=20)
-            ayahs=all;if(all.isEmpty())error("No verses returned for this Juz.")
+            ayahs=all;if(all.isEmpty())throw IllegalStateException("No verses returned for this Juz.")
         }catch(_:Exception){error="Juz is temporarily unavailable. Try a Surah reader."}
         loading=false
     }
@@ -263,7 +267,7 @@ private fun QuranApp(context:Context) {
                                 val chapter=a.key.substringBefore(":")
                                 val data=api("chapter_recitations/7/"+chapter)
                                 val u=data.optJSONObject("audio_file")?.optString("audio_url").orEmpty()
-                                if(u.isBlank())error("Missing audio")
+                                if(u.isBlank())throw IllegalStateException("Missing audio")
                                 player?.release()
                                 player=withContext(Dispatchers.IO){MediaPlayer().apply{setDataSource(if(u.startsWith("http"))u else "https://audio.qurancdn.com/"+u);prepare()}}
                                 player?.start();isPlaying=true;audioMessage="Playing Mishary Alafasy"
